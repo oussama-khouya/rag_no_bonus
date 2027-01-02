@@ -138,7 +138,9 @@ def generate_answer(
             "role": "system",
             "content": (
                 "Answer using ONLY the context below. "
-                "If the answer is not in the context, say i do not know."
+                "Be concise and list specific tools, frameworks, or commands "
+                "mentioned in the context. "
+                "If the answer is not in the context, say I do not know."
             ),
         },
         {
