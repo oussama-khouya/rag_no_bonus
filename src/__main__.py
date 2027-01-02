@@ -109,7 +109,7 @@ class CLI:
         """
         run_evaluate(student_search_results_path, dataset_path)
 
-    # SEMANTIC INDEXING 
+    # SEMANTIC INDEXING
     def index_semantic(self) -> None:
         """Build semantic embeddings tensor under data/processed/embeddings.pt """
         try:
@@ -161,6 +161,8 @@ def main() -> None:
         fire.Fire(CLI)
     except SystemExit:
         pass
+    except (KeyboardInterrupt, EOFError):
+        print("\nInterrupted by user. Exiting.")
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
 

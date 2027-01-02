@@ -28,32 +28,31 @@ def hybrid_search(query: str, k: int = 10) -> List[MinimalSource]:
     Returns:
         List of MinimalSource objects.
     """
-    if k <= 0 or not query.strip(): 
-        return [] 
+    if k <= 0 or not query.strip():
+        return []
 
-    chunks, tokenized = load_index() 
-    embeddings = load_embeddings() # as tensor
+    chunks, tokenized = load_index()
+    embeddings = load_embeddings()  # as tensor
     if embeddings is None or len(embeddings) != len(chunks):
-        raise FileNotFoundError(  
-            "Semantic embeddings missing or outdated. " 
-            "Run 'uv run python -m src index_semantic' first."  
-        )  
+        raise FileNotFoundError(
+            "Semantic embeddings missing or outdated. "
+            "Run 'uv run python -m src index_semantic' first."
+        )
 
     # check more candidates than k to increase probability of finding good matches
-    pool = max(k * 5, 50) 
+    pool = min(len(chunks), max(k * 5, 50))
 
-    
-    bm25 = build_bm25(tokenized)  
-    query_tokens = tokenize(query)  
-    bm25_scores = bm25.get_scores(query_tokens) 
+    bm25 = build_bm25(tokenized)
+    query_tokens = tokenize(query)
+    bm25_scores = bm25.get_scores(query_tokens) if query_tokens else [0.0] * len(chunks)
 
     # top bm25 indexes from highest score
-    bm25_top_index = sorted(  
-        range(len(bm25_scores)), key=lambda i: bm25_scores[i], reverse=True 
-    )[:pool]  
+    bm25_top_index = sorted(
+        range(len(bm25_scores)), key=lambda i: bm25_scores[i], reverse=True
+    )[:pool]
 
-    sem_scores = semantic_similarity_scores(query, embeddings)  
-    sem_top_index = torch.topk(sem_scores, k=pool).indices.tolist()  
+    sem_scores = semantic_similarity_scores(query, embeddings)
+    sem_top_index = torch.topk(sem_scores, k=pool).indices.tolist()
 
     """bm25_top_index = [0, 1, 2, 3, 4]
     sem_top_index  = [3, 0, 4, 1, 2]"""
@@ -62,11 +61,11 @@ def hybrid_search(query: str, k: int = 10) -> List[MinimalSource]:
     rrf_scores: Dict[int, float] = {}  # {chunk_index : rrf_score}
 
     # rank is the position of that chunk index inside for ex bm25_top_index
-    for rank, idx in enumerate(bm25_top_index):  
-        if bm25_scores[idx] > 0:  
-            rrf_scores[idx] = rrf_scores.get(idx, 0.0) + 1.0 / (RRF_K + rank)  
+    for rank, idx in enumerate(bm25_top_index):
+        if bm25_scores[idx] > 0:
+            rrf_scores[idx] = rrf_scores.get(idx, 0.0) + 1.0 / (RRF_K + rank)
 
-    for rank, idx in enumerate(sem_top_index):  
+    for rank, idx in enumerate(sem_top_index):
         rrf_scores[idx] = rrf_scores.get(idx, 0.0) + 1.0 / (RRF_K + rank)  # BONUS 2
 
     # Step 4: sort by combined score (highest first) and return top k
@@ -79,4 +78,3 @@ def hybrid_search(query: str, k: int = 10) -> List[MinimalSource]:
         )
         for i in ranked
     ]
-

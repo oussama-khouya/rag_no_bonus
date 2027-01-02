@@ -28,8 +28,9 @@ def _load_embed_model() -> object:
         from sentence_transformers import SentenceTransformer
 
         print(f"Loading embedding model {EMBED_MODEL_PATH}...")
-        # Runs on CPU because the 42 subject requires bonuses to run on CPU-only machines
+        # Runs on CPU
         _embed_model = SentenceTransformer(EMBED_MODEL_PATH, device="cpu")
+        _embed_model.max_seq_length = 512
     return _embed_model
 
 
