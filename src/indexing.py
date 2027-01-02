@@ -11,6 +11,14 @@ INDEXED_EXTENSIONS = {".py", ".txt", ".md"}
 INDEX_DIR = "data/processed"
 INDEX_FILE = "index.pkl"
 
+# Common English filler words that add noise to BM25 scores
+STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does",
+    "for", "from", "how", "i", "in", "is", "it", "of", "on", "or", "that",
+    "the", "this", "to", "use", "using", "what", "when", "where", "which",
+    "with",
+}
+
 
 # collect all files return a list of path string
 def _collect_files(corpus_dir: str) -> List[str]:
@@ -47,11 +55,12 @@ def tokenize(text: str) -> List[str]:
 
     tokens: List[str] = []
     for token in raw_tokens:
-        tokens.append(token)
+        if token not in STOPWORDS:
+            tokens.append(token)
 
         # Split snake_case: "my_function" -> ["my", "function"]
         if "_" in token:
-            parts = [p for p in token.split("_") if p]
+            parts = [p for p in token.split("_") if p and p not in STOPWORDS]
             if len(parts) > 1:
                 tokens.extend(parts)
 
